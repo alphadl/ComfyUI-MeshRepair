@@ -47,10 +47,17 @@ python examples/validate_workflows.py --hunyuan-node-source ../ComfyUI-Hunyuan3d
 ```
 
 This checks registered names, required API inputs, socket types and reciprocal
-links. The model-free geometry demo separately executes the actual Mesh Repair
-node methods and reopens the saved mesh. **These checks do not run Hunyuan model
-inference, UV wrapping, the ComfyUI frontend or GPU kernels.** Run the full
-workflow in a configured Hunyuan environment before claiming those are tested.
+links. The model-free geometry demo separately exercises the Mesh Repair
+nodes and reopens the saved mesh.
+
+A separate ComfyUI 0.50.0 CPU queue test used synthetic boxes in place of
+nodes 1–5 in the API prompt. Both the Inspect path and an unused-vertex
+cleanup passed Gate, ran `Hy3D21MeshUVWrap` with xatlas 0.0.11 and exported
+GLB via `Hy3D21ExportMesh`. Each reopened file had 12 matching oriented
+triangles, 24 finite UV pairs in the unit square and positive UV area on
+every face. An open box and an incomplete intersection search stopped at
+Gate with no GLB output. The full generation path, Hunyuan model inference,
+GPU kernels and the frontend remain untested.
 
 `examples/hunyuan21_mesh_qa_api.json` is the equivalent API-format prompt. Set
 its image and checkpoint inputs before submitting it to a local ComfyUI server.

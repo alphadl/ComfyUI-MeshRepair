@@ -1,6 +1,7 @@
 """Use Mesh Repair MCP's Python engine without launching an MCP server."""
 
 from copy import deepcopy
+import hashlib
 from importlib.metadata import version
 import json
 from pathlib import Path
@@ -155,7 +156,15 @@ def validate_report(report):
     evidence = report.get("evidence", {})
     verification = evidence.get("verification", {})
     checks = verification.get("checks", {})
+    events = report.get("events")
+    source = report.get("input_fingerprint")
+    reference = None if report.get("operation") == "inspect" else source
     if (status not in STATUSES
+            or report.get("source_geometry_unchanged") is not True
+            or not source or (reference is None and source != report.get("fingerprint"))
+            or evidence.get("reference_fingerprint") != reference
+            or verification.get("reference_fingerprint") != reference
+            or not isinstance(events, list) or len(events) != evidence.get("version")
             or evidence.get("delivery", {}).get("status") != status
             or evidence.get("fingerprint") != report.get("fingerprint")
             or verification.get("fingerprint") != report.get("fingerprint")
@@ -166,13 +175,20 @@ def validate_report(report):
     if status != "failed" and (
             verification["status"] == "fail"
             or any(c["status"] == "fail" for c in checks.values())
-            or any(e.get("status") != "accepted" for e in report.get("events", []))):
+            or any(e.get("status") != "accepted" for e in events)):
         raise ValueError("A failed check/action cannot be passed as ready or needs_review")
     if status == "ready" and (
             verification["status"] != "pass"
-            or any(c["status"] != "pass" for c in checks.values())
-            or evidence["delivery"].get("review_reasons")):
+            or any(c["status"] != "pass" or c.get("sampled_pass") for c in checks.values())
+            or any(e.get("changed") and e.get("shape_change", {}).get("sampled") is not False for e in events)
+            or evidence["delivery"].get("review_reasons") != []):
         raise ValueError("Incomplete verification cannot be passed as ready")
+    # Reproduce acceptance.evaluate's checksum to catch edited or truncated evidence.
+    payload = evidence.copy()
+    evidence_id = payload.pop("evidence_id", None)
+    data = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    if hashlib.sha256(data).hexdigest() != evidence_id:
+        raise ValueError("Mesh Repair evidence changed since evaluation")
     report_json(report)
     return status
 

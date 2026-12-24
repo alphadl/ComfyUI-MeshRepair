@@ -11,7 +11,11 @@ Blender are not needed for these nodes.
 
 ## Install
 
-Version **0.1.0** is available on
+ComfyUI-Manager merged the [catalog entry in PR #3797](https://github.com/Comfy-Org/ComfyUI-Manager/pull/3797)
+in [`ee7fd26`](https://github.com/Comfy-Org/ComfyUI-Manager/commit/ee7fd26a7a60a1f7d8d7f45a828e1735ee86addc).
+Search for **ComfyUI Mesh Repair** in an up-to-date Manager catalog.
+
+Find the node pack on
 [Comfy Registry](https://registry.comfy.org/publishers/alphadl/nodes/comfyui-meshrepair)
 under publisher `alphadl`. With Comfy CLI configured for your ComfyUI installation:
 
@@ -33,10 +37,11 @@ For ComfyUI Windows Portable, run from its root:
 python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\ComfyUI-MeshRepair\requirements.txt
 ```
 
-Dependencies are `mesh-repair-mcp>=0.6.0,<0.7`, `trimesh>=4.0,<5` and
+[Version 0.1.1](CHANGELOG.md) requires `mesh-repair-mcp>=0.7.0,<0.8`, `trimesh>=4.0,<5` and
 `pillow>=10` (for copying textured inputs during inspection).
-Nodes never install packages at runtime. The package can be renamed on disk;
-its imports do not depend on the checkout directory name.
+Upgrading from **0.1.0**? Update the node pack and its dependencies together.
+For a manual install, rerun the requirements command above and restart ComfyUI.
+Nodes never install packages at runtime. You can rename the checkout directory.
 
 ## Nodes
 
@@ -56,9 +61,9 @@ actions, verification coverage, search limits, fingerprints and review reasons.
 
 Load [`templates/mesh_repair_demo.json`](templates/mesh_repair_demo.json) for a
 model-free example. It creates a box with a duplicate face and an unused vertex,
-then saves the original and cleaned reports. Cleanup produces **needs_review**:
-the repair engine records that its shape-preservation check is sampled. It is
-not silently promoted to ready.
+then saves the original and cleaned reports. Removing the duplicate changes
+the triangle count. Shape preservation is sampled, so this example still
+produces **needs_review**.
 
 For Hunyuan3D, insert the nodes **after shape generation/postprocessing and
 before UV wrapping/texturing**:
@@ -109,6 +114,21 @@ specified using the upstream
 | `needs_review` | A required observation is incomplete, or a review reason remains. A smaller search budget may produce this result even for a valid mesh. |
 | `failed` | A contract check failed or a requested repair was rejected/failed. Gate never overrides this. |
 
+With Mesh Repair MCP 0.7, removing only unused vertices can produce `ready`
+even when the mesh fingerprint changes. Cleanup compares the candidate against
+the original. Exact equality requires matching coordinates, winding and
+multiplicity for every triangle. Vertex labels and face order can differ.
+Set `max_surface_distance` and `max_normal_angle_degrees` to `0` to request
+both checks. Look for `exact_pass: true` and `coverage: "exact_oriented_triangles"`
+in the corresponding checks under `evidence.verification.checks`.
+
+An accepted operation or a passing sample alone cannot authorize delivery.
+Inspect has no reference mesh, so these deviation limits require review there.
+Incomplete intersection or thickness checks still require review, even with
+exact surface evidence. Gate uses `evidence.delivery.status` and checks the
+report against the connected mesh. Save Report and Gate also check the
+upstream evidence checksum for accidental edits.
+
 Cleanup removes exact duplicate/zero-area faces, exact duplicate vertices and
 unused vertices, and can orient face winding. It does not fill holes, infer
 which components should be deleted, remove inner shells, remesh or decimate.
@@ -137,14 +157,19 @@ mesh check. Tests exercise actual repair, source preservation, a designed bore,
 multiple components, attribute rejection, incomplete searches, stale reports,
 node contracts and safe report filenames.
 
-The model-free API prompt and gate cases were also executed through a real
+The model-free API prompt and gate cases ran with Mesh Repair MCP **0.7.0** on a real
 ComfyUI **0.50.0 CPU** server (commit `0044fea85e9e7d1bfadddbcae4140d52c21fbdcc`).
-The demo and ready gate completed, failed/uncertain gates stopped as intended,
-and an explicit review override kept `needs_review` in the saved report.
+An unused-vertex cleanup passed Gate with exact evidence. Limiting the
+intersection search on the same input blocked Gate. A failed open box
+stayed blocked, and an explicit review override on the duplicate-face demo
+kept `needs_review` in the saved report.
 
-Hunyuan model inference and the ComfyUI frontend require their own environment;
-these portable tests do not claim to run either. See the upstream integration
-notes for the exact workflow checks.
+The full Hunyuan3D-2.1 example passed graph and API socket checks. A separate
+CPU queue test used synthetic boxes in place of model output and ran the
+wrapper's UV and GLB export nodes after Gate. Both exported meshes retained
+all 12 oriented triangles and had finite UVs. Gate stopped the open box and
+the incomplete intersection search before export. Model inference, GPU kernels
+and frontend interaction were outside this test run.
 
 ## Contributing
 
@@ -161,7 +186,5 @@ The **Publish to Comfy Registry** Actions workflow runs the portable tests and
 publishes the checked-out version only when manually dispatched on `main`.
 It needs the publisher's key in the repository secret `REGISTRY_ACCESS_TOKEN`;
 never commit a key. See the [official publishing guide](https://docs.comfy.org/registry/publishing).
-Version **0.1.0** was published from commit
-[`48ef620`](https://github.com/alphadl/ComfyUI-MeshRepair/commit/48ef620842ff71dfba49c6695b42033de55849c1)
-by this [successful publishing run](https://github.com/alphadl/ComfyUI-MeshRepair/actions/runs/51389072427).
-The Registry entry is available independently of the pending Manager catalog PR.
+See [publishing runs](https://github.com/alphadl/ComfyUI-MeshRepair/actions/workflows/publish-registry.yml)
+for the source revision and test results of each release.
