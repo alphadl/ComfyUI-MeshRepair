@@ -3,7 +3,7 @@ name: Hunyuan UV and GLB verification
 on:
   workflow_dispatch:
   push:
-    branches: [test/hunyuan-uv-glb, main]
+    branches: [test/hunyuan-uv-glb, verify/hunyuan-whole, main]
     paths:
       - .github/workflows/hunyuan-queue.yml
       - tests/check_host.py

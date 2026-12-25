@@ -61,10 +61,19 @@ review override. Its saved decision must preserve the original verdict.
 
 The workflow also verifies the LFS digest of a pinned
 [3D Arena Hunyuan3D-2.1 house](https://huggingface.co/datasets/3d-arena/3d-arena/blob/7ccea51c54a516056d45e089d0436b39dd7d8dd0/outputs/Hunyuan3D-2.1/A_cartoon_house_with_red_roof.glb).
-It discards appearance references in memory, extracts a connected patch of
-24 original triangles and tests that patch under two explicit contracts.
-Requiring a solid must fail. Allowing an open surface must pass. This test
-makes no quality claim about the rest of the house.
+It discards appearance references in memory. A connected patch of 24
+original triangles is tested under two explicit contracts. Requiring a solid
+must fail. Allowing an open surface must pass.
+
+The [whole-house test](../tests/hunyuan_whole.py) also loads all 40,000
+triangles through the wrapper, records the inspection, then runs the strict
+graph with the same input and no review override. In the [recorded run](https://github.com/alphadl/ComfyUI-MeshRepair/actions/runs/51804765871),
+the imported mesh failed the closed-solid and topology checks, with 200
+vertices reported as non-manifold. Intersection coverage was limited.
+Gate blocked the export, saved the diagnostic report and left the input
+unchanged. Index splits at seams can affect topology, so this result alone
+cannot identify the cause or establish that the asset needs filling.
+This tests a previously generated asset without model inference.
 
 Each successful export is reopened to compare oriented triangles, finite
 UVs in the unit square and positive per-face UV area. The patch and reviewed
