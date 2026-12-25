@@ -74,6 +74,11 @@ then saves the original and cleaned reports. Removing the duplicate changes
 the triangle count. Shape preservation is sampled, so this example still
 produces **needs_review**.
 
+The [Chrome test](.github/workflows/comfy-frontend.yml) loads this file in the
+ComfyUI 0.50.0 frontend and clicks **Run**. It compares the submitted five-node
+graph with the API example and verifies the original and cleaned reports.
+[Recorded run with Mesh Repair MCP 0.7.1](https://github.com/alphadl/ComfyUI-MeshRepair/actions/runs/51804027903).
+
 For Hunyuan3D, insert the nodes **after shape generation/postprocessing and
 before UV wrapping/texturing**:
 
@@ -181,7 +186,11 @@ kept `needs_review` in the saved report.
 The [Hunyuan3D-2.1 checks](examples/hunyuan21.md#reproduce-the-cpu-checks)
 queue the wrapper's UV and export nodes on CPU. They verify blocked cases,
 reopen successful GLBs and compare geometry, UVs and synthetic texture pixels.
-Inputs include a connected 24-triangle patch from a pinned 3D Arena output.
+[The CPU run](https://github.com/alphadl/ComfyUI-MeshRepair/actions/runs/51803722565)
+includes a connected 24-triangle patch from a pinned 3D Arena output. A separate
+[preflight](https://github.com/alphadl/ComfyUI-MeshRepair/actions/runs/51803722564)
+checks dependency imports, model metadata and conversion of synthetic PBR maps.
+These CPU checks do not generate a new shape or texture with model weights.
 Separate [GPU instructions](examples/hunyuan21.md#optional-shape-and-texture-inference)
 cover actual model inference and label any ungated baseline explicitly.
 
