@@ -178,12 +178,12 @@ intersection search on the same input blocked Gate. A failed open box
 stayed blocked, and an explicit review override on the duplicate-face demo
 kept `needs_review` in the saved report.
 
-The full Hunyuan3D-2.1 example passed graph and API socket checks. A separate
-CPU queue test used synthetic boxes in place of model output and ran the
-wrapper's UV and GLB export nodes after Gate. Both exported meshes retained
-all 12 oriented triangles and had finite UVs. Gate stopped the open box and
-the incomplete intersection search before export. Model inference, GPU kernels
-and frontend interaction were outside this test run.
+The [Hunyuan3D-2.1 checks](examples/hunyuan21.md#reproduce-the-cpu-checks)
+queue the wrapper's UV and export nodes on CPU. They verify blocked cases,
+reopen successful GLBs and compare geometry, UVs and synthetic texture pixels.
+Inputs include a connected 24-triangle patch from a pinned 3D Arena output.
+Separate [GPU instructions](examples/hunyuan21.md#optional-shape-and-texture-inference)
+cover actual model inference and label any ungated baseline explicitly.
 
 ## Contributing
 
