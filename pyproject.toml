@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-meshrepair"
-version = "0.1.1"
+version = "0.1.2"
 description = "TRIMESH inspection, constrained cleanup and evidence gates for ComfyUI"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["mesh-repair-mcp>=0.7.0,<0.8", "trimesh>=4.0,<5", "pillow>=10"]
+dependencies = ["mesh-repair-mcp>=0.7.0,<0.8", "trimesh>=4.4.2,<5", "pillow>=10"]
 
 [project.urls]
 Repository = "https://github.com/alphadl/ComfyUI-MeshRepair"

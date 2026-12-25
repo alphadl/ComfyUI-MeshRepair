@@ -1,3 +1,3 @@
 """Portable TRIMESH checks and constrained cleanup for ComfyUI."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

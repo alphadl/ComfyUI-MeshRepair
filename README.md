@@ -37,11 +37,20 @@ For ComfyUI Windows Portable, run from its root:
 python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\ComfyUI-MeshRepair\requirements.txt
 ```
 
-[Version 0.1.1](CHANGELOG.md) requires `mesh-repair-mcp>=0.7.0,<0.8`, `trimesh>=4.0,<5` and
-`pillow>=10` (for copying textured inputs during inspection).
-Upgrading from **0.1.0**? Update the node pack and its dependencies together.
-For a manual install, rerun the requirements command above and restart ComfyUI.
-Nodes never install packages at runtime. You can rename the checkout directory.
+This checkout requires `mesh-repair-mcp>=0.7.0,<0.8`, `trimesh>=4.4.2,<5` and
+`pillow>=10`. When updating from [0.1.0 or 0.1.1](CHANGELOG.md), update the
+node pack and its dependencies together, then restart ComfyUI. For a manual
+install, rerun the requirements command above. The nodes never install
+packages at runtime.
+
+**NumPy 2 and older installations.** If a workflow reports that `ptp` was
+removed from `ndarray`, an older trimesh may still be installed. Registry
+0.1.1 allowed trimesh 4.0.0. Run this with ComfyUI's Python and restart
+ComfyUI. You can keep your current NumPy version.
+
+```sh
+python -m pip install "trimesh>=4.4.2,<5"
+```
 
 ## Nodes
 
@@ -157,7 +166,12 @@ mesh check. Tests exercise actual repair, source preservation, a designed bore,
 multiple components, attribute rejection, incomplete searches, stale reports,
 node contracts and safe report filenames.
 
-The model-free API prompt and gate cases ran with Mesh Repair MCP **0.7.0** on a real
+[Registry CPU tests](https://github.com/alphadl/ComfyUI-MeshRepair/actions/runs/51748228779)
+covered both a fresh 0.1.1 install and an upgrade from 0.1.0 to 0.1.1 with
+Mesh Repair MCP **0.7.1**. All five nodes loaded. Seven queue cases per
+install checked cleanup, saved evidence, review decisions and stale reports.
+
+Earlier model-free API prompt and gate cases ran with Mesh Repair MCP **0.7.0** on a real
 ComfyUI **0.50.0 CPU** server (commit `0044fea85e9e7d1bfadddbcae4140d52c21fbdcc`).
 An unused-vertex cleanup passed Gate with exact evidence. Limiting the
 intersection search on the same input blocked Gate. A failed open box

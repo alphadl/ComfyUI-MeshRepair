@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Require trimesh 4.4.2 or later in the 4.x series. Older installations using trimesh 4.0.0 could fail on NumPy 2 when creating a demo mesh or setting vertices.
+- Test dependency upgrades with NumPy 1 and 2. Core requirements, sockets and report formats are unchanged.
+
 ## 0.1.1
 
 - Require Mesh Repair MCP 0.7.x. Cleanup can verify zero surface and face-normal deviation when the oriented triangles match exactly, including multiplicity.
