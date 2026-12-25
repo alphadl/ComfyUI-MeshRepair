@@ -39,7 +39,7 @@ def retry(function):
 
 def snapshot(repo, expected, required, download):
     info = retry(lambda: HfApi(token=False).model_info(repo))
-    if not info.sha.startswith(expected):
+    if info.sha != expected:
         raise RuntimeError(f"Unexpected {repo} revision: {info.sha}")
     names = {f.rfilename for f in info.siblings}
     missing = set(required) - names
@@ -78,7 +78,7 @@ def main():
         "unet/model.py", "image_encoder/config.json", "image_encoder/model.safetensors",
     ]]
     root = snapshot(TENCENT, REVISION, files, args.download)
-    snapshot(DINO, "611a9d4", ["config.json", "preprocessor_config.json", "model.safetensors"], args.download)
+    snapshot(DINO, "611a9d42f2335e0f921f1e313ad3c1b7178d206d", ["config.json", "preprocessor_config.json", "model.safetensors"], args.download)
     if args.download:
         for name, target in SHAPE.items():
             dst = args.download / "models" / target

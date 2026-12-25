@@ -130,7 +130,10 @@ def main():
     report = json.loads(one(folder, f"{probe}_before_*.json").read_text(encoding="utf-8"))
     verdict = validate_report(report)
     approved = verdict == "ready"
-    log("inspection", status=verdict, fingerprint=report["fingerprint"], findings=report.get("findings", [])[:8])
+    checks = report["evidence"]["verification"]["checks"]
+    log("inspection", status=verdict, fingerprint=report["fingerprint"],
+        checks={k: v["status"] for k, v in checks.items()},
+        review_reasons=report["evidence"]["delivery"].get("review_reasons", []))
     run(base, gate(source, token), None if approved else verdict, timeout=600)
     evidence(output, token, verdict, not approved)
     log("strict_gate", status=verdict, approved=approved, manual_review_override=False)

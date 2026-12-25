@@ -28,12 +28,16 @@ jobs:
           python tests/gpu_assets.py
       - name: Check pinned sources and Python dependencies on CPU
         run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y libopengl0 libglu1-mesa
           bash tests/gpu_sources.sh
+          python -m pip install -q wheel "setuptools<81"
           python -m pip install -q torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -q -r ComfyUI/requirements.txt -r requirements.txt -r tests/gpu_requirements.txt
           python -m pip check
           python examples/validate_workflows.py --hunyuan-node-source ComfyUI/custom_nodes/ComfyUI-Hunyuan3d-2-1/nodes.py
           python -m compileall -q tests
           python tests/gpu_run.py --preflight
+          python -m pip install -q --no-build-isolation --no-deps ./ComfyUI/custom_nodes/ComfyUI-Hunyuan3d-2-1/hy3dpaint/DifferentiableRenderer
           python tests/gpu_imports.py
           bash -n tests/gpu_l40s.sh

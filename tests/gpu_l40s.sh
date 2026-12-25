@@ -19,7 +19,7 @@ PY
 nvcc --version
 apt-get -qq update
 apt-get -qq install -y --no-install-recommends git curl ca-certificates build-essential \
-    libgl1 libglu1-mesa libglib2.0-0 libxrender1 libxext6 libsm6 libegl1 libxkbcommon0
+    libgl1 libopengl0 libglu1-mesa libglib2.0-0 libxrender1 libxext6 libsm6 libegl1 libxkbcommon0
 bash tests/gpu_sources.sh
 python -m pip install -q 'setuptools<81' wheel
 python -m pip install -q -r ComfyUI/requirements.txt -r requirements.txt -r tests/gpu_requirements.txt

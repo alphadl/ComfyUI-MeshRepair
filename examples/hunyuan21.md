@@ -50,15 +50,64 @@ This checks registered names, required API inputs, socket types and reciprocal
 links. The model-free geometry demo separately exercises the Mesh Repair
 nodes and reopens the saved mesh.
 
-A separate ComfyUI 0.50.0 CPU queue test used synthetic boxes in place of
-nodes 1–5 in the API prompt. Both the Inspect path and an unused-vertex
-cleanup passed Gate, ran `Hy3D21MeshUVWrap` with xatlas 0.0.11 and exported
-GLB via `Hy3D21ExportMesh`. Each reopened file had 12 matching oriented
-triangles, 24 finite UV pairs in the unit square and positive UV area on
-every face. An open box and an incomplete intersection search stopped at
-Gate with no GLB output. The full generation path, Hunyuan model inference,
-GPU kernels and the frontend remain untested.
+## Reproduce the CPU checks
 
-`examples/hunyuan21_mesh_qa_api.json` is the equivalent API-format prompt. Set
-its image and checkpoint inputs before submitting it to a local ComfyUI server.
-No prompt is automatically sent by this repository.
+The [CPU workflow](../.github/workflows/hunyuan-queue.yml) starts a disposable
+ComfyUI 0.50.0 server on loopback. It queues the wrapper's actual UV and GLB
+nodes with xatlas 0.0.11 and mesh-repair-mcp 0.7.1. The clean box must pass.
+An open box, a deliberately tiny intersection budget and a cleanup awaiting
+review must all block export. Only the duplicate-face demo has a documented
+review override. Its saved decision must preserve the original verdict.
+
+The workflow also verifies the LFS digest of a pinned
+[3D Arena Hunyuan3D-2.1 house](https://huggingface.co/datasets/3d-arena/3d-arena/blob/7ccea51c54a516056d45e089d0436b39dd7d8dd0/outputs/Hunyuan3D-2.1/A_cartoon_house_with_red_roof.glb).
+It discards appearance references in memory, extracts a connected patch of
+24 original triangles and tests that patch under two explicit contracts.
+Requiring a solid must fail. Allowing an open surface must pass. This test
+makes no quality claim about the rest of the house.
+
+Each successful export is reopened to compare oriented triangles, finite
+UVs in the unit square and positive per-face UV area. The patch and reviewed
+fixture also carry a 16 × 16 synthetic checker that must survive pixel for
+pixel. These checks run without model weights or a browser.
+
+## Optional shape and texture inference
+
+The [preflight workflow](../.github/workflows/hunyuan-preflight.yml) checks
+the pinned upstream sources, demo image, public model metadata, dependency
+imports and five API prompts on CPU. It does not download model weights or
+start a GPU job.
+
+Use an empty, disposable Linux container with an NVIDIA L40S, root access,
+the PyTorch image `pytorch/pytorch:2.8.0-cuda12.8-cudnn9-devel` and a fresh
+checkout of this repository. Review the applicable model licenses and allow
+space for the public weights, CUDA compilation and temporary model files.
+The following command installs system and Python dependencies **in that
+container** and runs real inference. Set an outer job timeout too, as GPU
+time may be billable.
+
+```sh
+timeout -k 30s 80m bash tests/gpu_l40s.sh
+```
+
+The runner uses the pinned upstream demo PNG and seed 42. For a bounded
+integration test it requests 25 shape steps, octree resolution 128 and a
+4,000-face postprocessing target. It saves the shape, reopens that GLB,
+runs the closed-geometry contract and checks the recorded gate decision.
+It then requests six views at 512 px, 10 paint steps and 1,024 px textures.
+
+- `gate_approved` sends a ready mesh through Gate and UV wrap into painting.
+- `baseline_ungated` is a separate diagnostic on the original source GLB
+  following a refusal. The strict graph must have produced **no** GLB and no
+  approval. This baseline never changes the verdict or enables an override.
+
+Inspect the JSON log stages `inspection`, `strict_gate` and `reopened_glb`.
+The last checks UVs, distinct base-color and metallic-roughness maps and
+prints hashes of both maps and the final file. A completed baseline only
+demonstrates the texture path. The report and meshes stay in
+`ComfyUI/output/` inside the container, so an ephemeral runner may discard
+them on exit. The test does not automate the browser UI or judge appearance.
+
+For the original example, set image and checkpoint names in
+`examples/hunyuan21_mesh_qa_api.json` before submitting the prompt to your
+own ComfyUI server.
