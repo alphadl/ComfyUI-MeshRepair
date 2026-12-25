@@ -1,0 +1,46 @@
+name: ComfyUI browser demo
+
+on:
+  push:
+    branches: [verify/comfy-frontend]
+
+permissions:
+  contents: read
+
+jobs:
+  chrome:
+    if: github.ref == 'refs/heads/verify/comfy-frontend'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Comfy-Org/ComfyUI
+          ref: 0044fea85e9e7d1bfadddbcae4140d52c21fbdcc # 0.50.0, frontend 1.62.3
+          path: ComfyUI
+          persist-credentials: false
+      - name: Install CPU host and browser driver
+        run: |
+          google-chrome --version
+          python -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q -r ComfyUI/requirements.txt -r requirements.txt mesh-repair-mcp==0.7.1 playwright==1.57.0
+          python -m pip check
+      - name: Import, run and verify the existing UI demo
+        run: |
+          set -euo pipefail
+          pack=ComfyUI/custom_nodes/comfyui-meshrepair
+          mkdir "$pack"
+          git archive HEAD __init__.py comfyui_meshrepair examples templates pyproject.toml | tar -x -C "$pack"
+          out="$RUNNER_TEMP/browser-output"
+          python -u ComfyUI/main.py --cpu --listen 127.0.0.1 --disable-auto-launch \
+            --output-directory "$out" > "$out.log" 2>&1 &
+          host=$!
+          trap 'kill "$host" 2>/dev/null || true' EXIT
+          trap 'tail -80 "$out.log"' ERR
+          python -u tests/comfy_frontend.py "$out"
