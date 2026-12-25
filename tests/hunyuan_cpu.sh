@@ -22,3 +22,4 @@ curl -fsSL --retry 2 --max-time 120 --max-filesize 100000000 -o "$asset" \
   'https://huggingface.co/datasets/3d-arena/3d-arena/resolve/7ccea51c54a516056d45e089d0436b39dd7d8dd0/outputs/Hunyuan3D-2.1/A_cartoon_house_with_red_roof.glb'
 python tests/hunyuan_sample.py "$asset"
 python tests/hunyuan_queue.py --output-dir "$out" --sample "$asset"
+python tests/hunyuan_whole.py "$asset" "$out"
