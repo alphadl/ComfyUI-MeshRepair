@@ -18,6 +18,40 @@ from comfyui_meshrepair.nodes import NODE_CLASS_MAPPINGS, MeshRepairSaveReport
 
 
 class GeometryTests(unittest.TestCase):
+    def test_vertex_links_on_corner_contact_and_open_patch(self):
+        for offset, expected in ((1, 1), (1.000001, 0)):
+            mesh = trimesh.util.concatenate([
+                trimesh.creation.box(), trimesh.creation.box().apply_translation([offset] * 3)])
+            xyz = mesh.vertices.copy()
+            out, report = process_mesh(mesh)
+            links = report["vertex_links"]
+            for view in ("indexed", "positions"):
+                self.assertEqual(links[view]["boundary"], 0)
+                self.assertEqual(links[view]["nonmanifold"], 0)
+            self.assertEqual(links["indexed"]["nonmanifold_vertices"], 0)
+            self.assertEqual(links["positions"]["nonmanifold_vertices"], expected)
+            self.assertEqual(links["introduced_nonmanifold_vertices"], expected)
+            np.testing.assert_array_equal(xyz, mesh.vertices)
+            np.testing.assert_array_equal(xyz, out.vertices)
+            if expected:
+                self.assertNotEqual(report["status"], "ready")
+                with self.assertRaises(ValueError):
+                    gate_mesh(out, report)
+            links["positions"]["nonmanifold_vertices"] = 99
+            with self.assertRaises(ValueError):
+                gate_mesh(out, report, True, "Cannot override edited evidence")
+        _, report = process_mesh(demo_mesh("open_box"))
+        for view in ("indexed", "positions"):
+            self.assertEqual(report["vertex_links"][view]["nonmanifold_vertices"], 0)
+
+    def test_incomplete_links_do_not_clear_gate(self):
+        with patch("mesh_repair_advanced.glb_audit._MAX_LINK_FACES", 1):
+            mesh, report = process_mesh(demo_mesh("clean_closed_box"))
+            self.assertIsNone(report["vertex_links"]["positions"]["nonmanifold_vertices"])
+            self.assertEqual(report["status"], "needs_review")
+            with self.assertRaisesRegex(ValueError, "needs_review"):
+                gate_mesh(mesh, report)
+
     def test_clean_closed_mesh_ready_and_input_independent(self):
         source = demo_mesh("clean_closed_box")
         vertices, faces = source.vertices.copy(), source.faces.copy()

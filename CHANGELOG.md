@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Use Mesh Repair MCP 0.12.0 for the nodes and test environments.
+- Report indexed and exact-position vertex links for TRIMESH outputs. Recheck them at Gate. Existing node sockets are unchanged.
+- Regenerate 0.1.x reports before gating. The new report includes required vertex evidence.
+
 ## 0.1.2
 
 - Require trimesh 4.4.2 or later in the 4.x series. Older installations using trimesh 4.0.0 could fail on NumPy 2 when creating a demo mesh or setting vertices.

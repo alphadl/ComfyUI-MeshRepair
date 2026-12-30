@@ -54,7 +54,7 @@ nodes and reopens the saved mesh.
 
 The [CPU workflow](../.github/workflows/hunyuan-queue.yml) starts a disposable
 ComfyUI 0.50.0 server on loopback. It queues the wrapper's actual UV and GLB
-nodes with xatlas 0.0.11 and mesh-repair-mcp 0.7.1. The clean box must pass.
+nodes with xatlas 0.0.11 and mesh-repair-mcp 0.12.0. The clean box must pass.
 An open box, a deliberately tiny intersection budget and a cleanup awaiting
 review must all block export. Only the duplicate-face demo has a documented
 review override. Its saved decision must preserve the original verdict.

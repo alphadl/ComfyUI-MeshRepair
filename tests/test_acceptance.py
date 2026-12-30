@@ -1,4 +1,4 @@
-"""Exercise the 0.7 reference checks through real nodes and serialized reports."""
+"""Exercise the reference checks through real nodes and serialized reports."""
 
 from copy import deepcopy
 import json
@@ -33,7 +33,8 @@ class AcceptanceTests(unittest.TestCase):
                 vertices, faces = source.vertices.copy(), source.faces.copy()
                 output, report, status, text = MeshRepairCleanup().cleanup(source, "clean_and_orient", contract)
                 self.assertEqual(status, "ready")
-                self.assertEqual(report["report_type"], "comfyui-meshrepair/1")
+                self.assertEqual(report["report_type"], "comfyui-meshrepair/2")
+                self.assertEqual(report["vertex_links"]["positions"]["nonmanifold_vertices"], 0)
                 self.assertIs(report["source_geometry_unchanged"], True)
                 self.assertNotEqual(report["input_fingerprint"], report["fingerprint"])
                 self.assertEqual(len(output.vertices), 8)

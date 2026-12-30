@@ -9,6 +9,21 @@ The repair and verification engine is
 through its Python API. An MCP client, network service, model weights, GPU and
 Blender are not needed for these nodes.
 
+## Vertex checks in 0.2.0
+
+Inspect and Cleanup report the output geometry in `vertex_links`. The
+`indexed` view uses the TRIMESH vertex IDs. The `positions` view groups
+exactly equal XYZ coordinates in memory. No vertex is welded or moved.
+Both views count non-manifold vertices on nonzero-area triangles.
+Two closed boxes touching at one corner can have zero boundary and
+overfull edges in both views, yet go from zero to one non-manifold vertex.
+See [the example](https://liamding.cc/mesh-repair-mcp/verification/#vertex-links).
+
+A null count means the check was incomplete. A positive or incomplete
+count requires review even if the upstream checks pass. Failed checks stay
+failed. Gate recomputes the vertex counts on its input. Rerun Inspect or
+Cleanup to regenerate older reports before using Gate.
+
 ## Install
 
 ComfyUI-Manager merged the [catalog entry in PR #3797](https://github.com/Comfy-Org/ComfyUI-Manager/pull/3797)
@@ -37,8 +52,8 @@ For ComfyUI Windows Portable, run from its root:
 python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\ComfyUI-MeshRepair\requirements.txt
 ```
 
-This checkout requires `mesh-repair-mcp>=0.7.0,<0.8`, `trimesh>=4.4.2,<5` and
-`pillow>=10`. When updating from [0.1.0 or 0.1.1](CHANGELOG.md), update the
+This checkout requires `mesh-repair-mcp==0.12.0`, `trimesh>=4.4.2,<5` and
+`pillow>=10`. When updating from [0.1.x](CHANGELOG.md), update the
 node pack and its dependencies together, then restart ComfyUI. For a manual
 install, rerun the requirements command above. The nodes never install
 packages at runtime.
@@ -128,7 +143,7 @@ specified using the upstream
 | `needs_review` | A required observation is incomplete, or a review reason remains. A smaller search budget may produce this result even for a valid mesh. |
 | `failed` | A contract check failed or a requested repair was rejected/failed. Gate never overrides this. |
 
-With Mesh Repair MCP 0.7, removing only unused vertices can produce `ready`
+Removing only unused vertices can produce `ready`
 even when the mesh fingerprint changes. Cleanup compares the candidate against
 the original. Exact equality requires matching coordinates, winding and
 multiplicity for every triangle. Vertex labels and face order can differ.

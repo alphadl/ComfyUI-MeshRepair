@@ -11,7 +11,7 @@ import tempfile
 
 MAX_VERTICES = 1_000_000
 MAX_FACES = 1_000_000
-REPORT_TYPE = "comfyui-meshrepair/1"
+REPORT_TYPE = "comfyui-meshrepair/2"
 STATUSES = {"ready", "needs_review", "failed"}
 
 
@@ -79,6 +79,42 @@ def _copy_mesh(mesh):
     return output
 
 
+def _vertex_links(mesh):
+    """Run the pinned GLB link algorithm on the actual TRIMESH arrays."""
+    import numpy as np
+    from mesh_repair_advanced.glb_audit import _metrics, vertex_changes
+
+    vertices = np.asarray(mesh.vertices)
+    faces = np.asarray(mesh.faces, dtype=np.int32)
+    indexed, _, _, raw = _metrics(vertices, faces, links=True)
+    unique, inverse = np.unique(vertices, axis=0, return_inverse=True)
+    inverse = inverse.reshape(-1).astype(np.int32)
+    if len(unique) == len(vertices):
+        positions = indexed.copy()
+        grouped = None if raw is None else np.sort(inverse[raw])
+    else:
+        positions, _, _, grouped = _metrics(unique, inverse[faces], links=True)
+    sites = None if raw is None else np.unique(inverse[raw])
+    changes, _ = vertex_changes(sites, grouped)
+    return dict(indexed=indexed, positions=positions,
+                introduced_nonmanifold_vertices=changes["introduced_defects"])
+
+
+def _verdict(status, links):
+    if not isinstance(links, dict):
+        raise ValueError("Missing vertex evidence")
+    for view in ("indexed", "positions"):
+        data = links.get(view)
+        if not isinstance(data, dict) or "nonmanifold_vertices" not in data:
+            raise ValueError("Missing vertex count")
+        count = data["nonmanifold_vertices"]
+        if count is not None and (type(count) is not int or count < 0):
+            raise ValueError("Invalid vertex count")
+        if status == "ready" and count != 0:
+            status = "needs_review"
+    return status
+
+
 def process_mesh(mesh, contract_json="{}", operation="inspect"):
     """Return an independent TRIMESH and revision-bound upstream evidence.
 
@@ -126,11 +162,13 @@ def process_mesh(mesh, contract_json="{}", operation="inspect"):
         raise RuntimeError("Input geometry changed during processing")
     if _snapshot(output).fingerprint() != evidence["fingerprint"]:
         raise RuntimeError("Output TRIMESH does not match the verified geometry")
+    links = _vertex_links(candidate)
     report = {
         "report_type": REPORT_TYPE,
         "mesh_repair_version": version("mesh-repair-mcp"),
         "operation": operation,
-        "status": evidence["delivery"]["status"],
+        "status": _verdict(evidence["delivery"]["status"], links),
+        "vertex_links": links,
         "input_fingerprint": original.fingerprint(),
         "fingerprint": candidate.fingerprint(),
         "source_geometry_unchanged": True,
@@ -165,7 +203,7 @@ def validate_report(report):
             or evidence.get("reference_fingerprint") != reference
             or verification.get("reference_fingerprint") != reference
             or not isinstance(events, list) or len(events) != evidence.get("version")
-            or evidence.get("delivery", {}).get("status") != status
+            or _verdict(evidence.get("delivery", {}).get("status"), report.get("vertex_links")) != status
             or evidence.get("fingerprint") != report.get("fingerprint")
             or verification.get("fingerprint") != report.get("fingerprint")
             or verification.get("status") not in {"pass", "unknown", "fail"}
@@ -195,8 +233,11 @@ def validate_report(report):
 
 def gate_mesh(mesh, report, allow_needs_review=False, review_note=""):
     status = validate_report(report)
-    if _snapshot(mesh).fingerprint() != report["fingerprint"]:
+    current = _snapshot(mesh)
+    if current.fingerprint() != report["fingerprint"]:
         raise ValueError("Report belongs to different geometry; inspect this mesh again")
+    if _vertex_links(current) != report["vertex_links"]:
+        raise ValueError("Vertex evidence does not match this mesh")
     if type(allow_needs_review) is not bool:
         raise ValueError("allow_needs_review must be a boolean")
     if status == "failed":
