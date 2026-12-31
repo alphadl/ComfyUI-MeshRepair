@@ -1,0 +1,10 @@
+{
+  "1": {
+    "class_type": "MeshRepairAutoGLB",
+    "inputs": {
+      "filename": "@demo",
+      "untangle": true,
+      "fix_image_types": true
+    }
+  }
+}

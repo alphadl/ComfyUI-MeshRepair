@@ -1,2 +1,7 @@
 tests/
 .github/
+release-check/
+demo-output/
+__pycache__/
+*.py[cod]
+.venv/

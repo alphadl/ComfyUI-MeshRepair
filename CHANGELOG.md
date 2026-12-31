@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Add Auto Repair GLB and a [textured demo](templates/mesh_repair_glb.json) with three self-intersections. Each run checks a copy and saves JSON and HTML reports.
+- Return both GLB paths only after a verified Auto result and file readback. Review artifacts stay out of the output sockets.
+- Pin Mesh Repair MCP 0.14.1 with its local solver. Update dependencies and restart ComfyUI. The five TRIMESH nodes keep their existing sockets.
+- Include [Hunyuan3D and TRELLIS.2 examples](examples/textured_glb.md) and an offline comparison against the 100-file MCP ledger.
+
 ## 0.2.0
 
 - Use Mesh Repair MCP 0.12.0 for the nodes and test environments.

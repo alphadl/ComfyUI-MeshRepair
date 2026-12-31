@@ -1,28 +1,18 @@
 # ComfyUI Mesh Repair
 
-Inspect generated triangle meshes, optionally clean a copy, and gate the next
-workflow step using a report tied to that exact geometry. The nodes accept the
-`TRIMESH` socket used by Hunyuan3D wrappers.
+Already have a textured GLB? **Auto Repair GLB** checks it for local
+self-intersections and tries a small repair on a copy. It keeps the original
+file and saves a report. [Try the workflow](templates/mesh_repair_glb.json)
+or [compare two real cat exports](examples/textured_glb.md).
+
+Still generating a mesh? The `TRIMESH` workflow checks the shape before UV wrapping
+in Hunyuan3D. It can inspect a mesh, clean a copy and check it
+against a geometry contract before the next step.
 
 The repair and verification engine is
 [Mesh Repair MCP](https://github.com/alphadl/mesh-repair-mcp), called directly
 through its Python API. An MCP client, network service, model weights, GPU and
 Blender are not needed for these nodes.
-
-## Vertex checks in 0.2.0
-
-Inspect and Cleanup report the output geometry in `vertex_links`. The
-`indexed` view uses the TRIMESH vertex IDs. The `positions` view groups
-exactly equal XYZ coordinates in memory. No vertex is welded or moved.
-Both views count non-manifold vertices on nonzero-area triangles.
-Two closed boxes touching at one corner can have zero boundary and
-overfull edges in both views, yet go from zero to one non-manifold vertex.
-See [the example](https://liamding.cc/mesh-repair-mcp/verification/#vertex-links).
-
-A null count means the check was incomplete. A positive or incomplete
-count requires review even if the upstream checks pass. Failed checks stay
-failed. Gate recomputes the vertex counts on its input. Rerun Inspect or
-Cleanup to regenerate older reports before using Gate.
 
 ## Install
 
@@ -52,8 +42,9 @@ For ComfyUI Windows Portable, run from its root:
 python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\ComfyUI-MeshRepair\requirements.txt
 ```
 
-This checkout requires `mesh-repair-mcp==0.12.0`, `trimesh>=4.4.2,<5` and
-`pillow>=10`. When updating from [0.1.x](CHANGELOG.md), update the
+This checkout requires `mesh-repair-mcp[untangle]==0.14.1`, `trimesh>=4.4.2,<5`
+and `pillow>=11.2`. The extra installs SciPy, libigl and threadpoolctl for the
+local solver. When updating from [an older version](CHANGELOG.md), update the
 node pack and its dependencies together, then restart ComfyUI. For a manual
 install, rerun the requirements command above. The nodes never install
 packages at runtime.
@@ -67,7 +58,36 @@ ComfyUI. You can keep your current NumPy version.
 python -m pip install "trimesh>=4.4.2,<5"
 ```
 
-## Nodes
+## Repair a textured GLB
+
+1. Open [mesh_repair_glb.json](templates/mesh_repair_glb.json) in ComfyUI.
+   Leave `filename` set to `@demo` and click **Run**. This example uses two
+   small textured shells that intersect in three triangle pairs.
+2. Open the latest `output/meshrepair/glb_*/checked/report.html`. The demo
+   should go from three crossings to zero. Each run gets a fresh folder.
+3. Copy a static GLB into ComfyUI's input directory. Replace `@demo` with its
+   file name, such as `cat.glb`, and run again. Subfolders, links and absolute
+   paths are refused. Use the original GLB so the node can read UVs and image
+   bytes directly.
+
+**Auto Repair GLB** returns four strings. `status` gives the Auto verdict.
+Only a verified `ready` pair fills `geometry_path` (closed geometry for checks)
+and `render_path` (the copy with materials and textures). A `failed` or
+`needs_review` result leaves both empty, including when a separate review
+file exists. `report_path` points to the JSON beside the HTML report. A
+completed ComfyUI job can still need review.
+
+Turn off `untangle` to disallow local vertex moves. Turn off `fix_image_types`
+to keep the original image declarations. When enabled, this option verifies
+embedded JPEG and PNG images before correcting a mismatched type. It never
+re-encodes the texture. Surface edits can still change the rendered pixels.
+
+The file node handles a [limited set of static GLBs](https://github.com/alphadl/mesh-repair-mcp/blob/v0.14.1/docs/glb.md)
+up to 256 MiB. It makes no printability or appearance guarantee. It doesn't
+take a TRIMESH contract or a manual override. See the [API prompt](examples/mesh_repair_glb_api.json)
+and [Hunyuan3D and TRELLIS.2 examples](examples/textured_glb.md).
+
+## TRIMESH nodes
 
 | Node | Behavior |
 | --- | --- |
@@ -77,11 +97,26 @@ python -m pip install "trimesh>=4.4.2,<5"
 | **Verified Mesh Gate** | Requires a report matching the connected mesh. Blocks `failed`; blocks `needs_review` unless explicitly allowed with a review note. |
 | **Mesh Repair Demo Fixture** | Creates a small clean, dirty or open box to try the nodes without generation models. |
 
-The mesh-processing nodes also return the status and full report as `STRING`
+Inspect, Cleanup and Gate return the status and full report as `STRING`
 sockets. The report contains before/after measurements, accepted or rejected
 actions, verification coverage, search limits, fingerprints and review reasons.
 
-## Workflow
+### Vertex checks
+
+Inspect and Cleanup report the output geometry in `vertex_links`. The
+`indexed` view uses the TRIMESH vertex IDs. The `positions` view groups
+exactly equal XYZ coordinates in memory. No vertex is welded or moved.
+Both views count non-manifold vertices on nonzero-area triangles.
+Two closed boxes touching at one corner can have zero boundary and
+overfull edges in both views, yet go from zero to one non-manifold vertex.
+See [the example](https://liamding.cc/mesh-repair-mcp/verification/#vertex-links).
+
+A null count means the check was incomplete. A positive or incomplete
+count requires review even if the upstream checks pass. Failed checks stay
+failed. Gate recomputes the vertex counts on its input. Rerun Inspect or
+Cleanup to regenerate older reports before using Gate.
+
+## TRIMESH workflow
 
 Load [`templates/mesh_repair_demo.json`](templates/mesh_repair_demo.json) for a
 model-free example. It creates a box with a duplicate face and an unused vertex,
@@ -115,7 +150,7 @@ and export.
 The source workflow and tested scope are documented in
 [`examples/hunyuan21.md`](examples/hunyuan21.md).
 
-## Acceptance contract and scope
+## TRIMESH acceptance contract and scope
 
 `contract_json` is validated by Mesh Repair MCP. The default requires a closed
 mesh. For an intentionally open surface, use `{"require_closed": false}`.
@@ -161,8 +196,8 @@ upstream evidence checksum for accidental edits.
 Cleanup removes exact duplicate/zero-area faces, exact duplicate vertices and
 unused vertices, and can orient face winding. It does not fill holes, infer
 which components should be deleted, remove inner shells, remesh or decimate.
-It recomputes normals. Run it before adding appearance attributes; this release
-does not transfer UVs, textures, colors or custom attributes through edits.
+It recomputes normals. Run it before adding appearance attributes. Geometry
+Cleanup does not transfer UVs, textures, colors or custom attributes through edits.
 Inspection can check an attributed mesh without altering it. Each input must
 be one `trimesh.Trimesh`, not a scene, file path or rigged asset.
 
@@ -184,7 +219,10 @@ The demo requires a new output directory. It saves the original/candidate PLY,
 before/after reports, an explicit fixture review decision and a real reopened
 mesh check. Tests exercise actual repair, source preservation, a designed bore,
 multiple components, attribute rejection, incomplete searches, stale reports,
-node contracts and safe report filenames.
+node contracts and safe report filenames. GLB tests cover texture readback,
+artifact changes, blocked output paths, image type correction and the two
+solver settings. [Repeat the 100-file comparison](examples/textured_glb.md#repeat-the-comparison)
+to check the file adapter against the upstream MCP results.
 
 [Registry CPU tests](https://github.com/alphadl/ComfyUI-MeshRepair/actions/runs/51748228779)
 covered both a fresh 0.1.1 install and an upgrade from 0.1.0 to 0.1.1 with

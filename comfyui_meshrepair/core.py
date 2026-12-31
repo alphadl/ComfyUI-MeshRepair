@@ -258,13 +258,22 @@ def gate_mesh(mesh, report, allow_needs_review=False, review_note=""):
     return _copy_mesh(mesh), approved
 
 
+def report_directory(output_directory):
+    """Only write inside the output directory configured by the host."""
+    root = Path(output_directory).resolve()
+    directory = root / "meshrepair"
+    directory.mkdir(parents=True, exist_ok=True)
+    if directory.is_symlink() or directory.resolve() != directory:
+        raise ValueError("Choose a meshrepair output directory without symlinks")
+    return directory
+
+
 def save_report(report, output_directory, filename_prefix="mesh_report"):
     """Write a uniquely named report, never overwrite a prior workflow result."""
     validate_report(report)
     if not isinstance(filename_prefix, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", filename_prefix):
         raise ValueError("filename_prefix must be 1-64 letters/digits/underscores/hyphens, starting with a letter or digit")
-    directory = Path(output_directory) / "meshrepair"
-    directory.mkdir(parents=True, exist_ok=True)
+    directory = report_directory(output_directory)
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", prefix=filename_prefix + "_", suffix=".json",
         dir=directory, delete=False,

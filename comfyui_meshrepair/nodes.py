@@ -115,7 +115,44 @@ class MeshRepairDemoMesh:
         return (demo_mesh(kind),)
 
 
+class MeshRepairAutoGLB:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "filename": ("STRING", {"default": "@demo",
+                "tooltip": "Name of one static GLB in ComfyUI/input. @demo uses a small textured sample."}),
+            "untangle": ("BOOLEAN", {"default": True,
+                "tooltip": "Allow small local moves on copies to clear verified crossings."}),
+            "fix_image_types": ("BOOLEAN", {"default": True,
+                "tooltip": "Correct mismatched JPEG/PNG declarations without re-encoding the images."}),
+        }}
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING")
+    RETURN_NAMES = ("status", "geometry_path", "render_path", "report_path")
+    OUTPUT_NODE = True
+    FUNCTION = "repair"
+    CATEGORY = "Mesh Repair"
+    DESCRIPTION = (
+        "Check a static GLB after export. Save reports under output/meshrepair. "
+        "Only a verified ready pair returns geometry and render file paths."
+    )
+
+    @classmethod
+    def IS_CHANGED(cls, **kwargs):
+        # Both input contents and previous artifacts can change between queues.
+        return float("nan")
+
+    def repair(self, filename="@demo", untangle=True, fix_image_types=True):
+        import folder_paths
+        from .glb import repair_glb
+
+        result = repair_glb(folder_paths.get_input_directory(), folder_paths.get_output_directory(),
+                            filename, untangle, fix_image_types)
+        return {"ui": {"text": list(result)}, "result": result}
+
+
 NODE_CLASS_MAPPINGS = {
+    "MeshRepairAutoGLB": MeshRepairAutoGLB,
     "MeshRepairInspect": MeshRepairInspect,
     "MeshRepairCleanup": MeshRepairCleanup,
     "MeshRepairGate": MeshRepairGate,
@@ -124,6 +161,7 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "MeshRepairAutoGLB": "Auto Repair GLB (Mesh Repair)",
     "MeshRepairInspect": "Inspect Mesh (Mesh Repair)",
     "MeshRepairCleanup": "Geometry Cleanup (Mesh Repair)",
     "MeshRepairGate": "Verified Mesh Gate (Mesh Repair)",

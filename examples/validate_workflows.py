@@ -78,7 +78,7 @@ def validate_ui(workflow, contracts):
             raise ValueError("Link socket types do not match")
         if inp["link"] != link_id or link_id not in out["links"]:
             raise ValueError("Link references are not reciprocal")
-    if workflow["last_node_id"] < max(nodes) or workflow["last_link_id"] < max(links):
+    if workflow["last_node_id"] < max(nodes) or workflow["last_link_id"] < max(links, default=0):
         raise ValueError("Workflow counters are stale")
 
 
@@ -105,7 +105,7 @@ def main():
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     contracts = node_contracts(args.hunyuan_node_source)
-    for name in ("mesh_repair_demo", "hunyuan21_mesh_qa"):
+    for name in ("mesh_repair_demo", "mesh_repair_glb", "hunyuan21_mesh_qa"):
         if name.startswith("hunyuan") and args.hunyuan_node_source is None:
             continue
         validate_ui(json.loads((root / "templates" / (name + ".json")).read_text()), contracts)
